@@ -14,14 +14,9 @@ PHOTO = ROOT / "face2.jpg"  # private photo, never committed; test skips if miss
 
 # ---------- helpers ----------
 def extractor_with_fake_landmarks(landmarks):
-    """An ROIExtractor whose face detector is replaced by a fake one."""
-    class FakeLandmarker:
-        def detect(self, _image):
-            faces = [] if landmarks is None else [landmarks]
-            return SimpleNamespace(face_landmarks=faces)
-
+    """An ROIExtractor whose landmark detection is replaced by a fake one."""
     extractor = ROIExtractor.__new__(ROIExtractor)  # skip __init__ (no model load)
-    extractor._landmarker = FakeLandmarker()
+    extractor._detect_landmarks = lambda frame_rgb: landmarks  # None means "no face"
     return extractor
 
 

@@ -57,6 +57,12 @@ class ROIExtractor:
         )
         self._landmarker = vision.FaceLandmarker.create_from_options(options)
 
+    def _detect_landmarks(self, frame_rgb):
+        """Run MediaPipe on an RGB frame; return the first face's landmarks, or None."""
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame_rgb)
+        result = self._landmarker.detect(mp_image)
+        return result.face_landmarks[0] if result.face_landmarks else None
+
     def extract(self, frame_bgr):
         """One BGR frame (as OpenCV gives it) -> FrameROI."""
         rgb_means = np.full((3, 3), np.nan)  # NaN means "no valid value"
@@ -70,14 +76,10 @@ class ROIExtractor:
 
         h, w = frame_bgr.shape[:2]
         frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
-        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame_rgb)
-        result = self._landmarker.detect(mp_image)
-
-        if not result.face_landmarks:
+        pts = self._detect_landmarks(frame_rgb)
+        if pts is None:
             problems.append("no face found")
             return FrameROI(False, rgb_means, {}, problems)
-
-        pts = result.face_landmarks[0]
 
         def px(i):
             return pts[i].x * w, pts[i].y * h
