@@ -113,3 +113,106 @@ class ROIExtractor:
                 rgb_means[row] = value
 
         return FrameROI(True, rgb_means, boxes, problems)
+
+# ---------------------------------------------------------------
+# Video-level signals: per-frame tables -> three (N, 3) arrays
+# ---------------------------------------------------------------
+MAX_GAP_SECONDS = 0.2    # longest gap we fill; a starting choice, NOT yet tested
+MIN_USABLE_FRAMES = 30   # Member 2's pipeline rejects signals shorter than this
+
+
+@dataclass
+class VideoROI:
+    roi_rgb_signals: list       # 3 arrays (forehead, cheek_image_left, cheek_image_right), each (N, 3), RGB
+    fps: float
+    frame_count: int            # frames read from the video
+    face_detected_frames: int
+    face_detection_rate: float  # share of frames with a face (same meaning as Member 2's)
+    valid_frame_rate: float     # share of frames where all 3 regions were valid
+    used_frames: int            # length of each signal after trimming
+    duration_seconds: float     # used_frames / fps
+    trimmed_start: int
+    trimmed_end: int
+    filled_frames: int          # region-frames filled by interpolation
+    warnings: list
+
+
+def build_roi_signals(rgb_per_frame, face_found, fps, max_gap_seconds=MAX_GAP_SECONDS):
+    """Per-frame results -> the three (N, 3) signals Member 2's pipeline expects.
+
+    rgb_per_frame: array (N, 3, 3) = frame, region, R/G/B. NaN means missing.
+    face_found:    array (N,) of bool.
+    Raises ValueError if the clip cannot be turned into usable signals.
+    """
+    rgb = np.asarray(rgb_per_frame, dtype=np.float64)
+    found = np.asarray(face_found, dtype=bool)
+    if rgb.ndim != 3 or rgb.shape[1:] != (3, 3):
+        raise ValueError("rgb_per_frame must have shape (N, 3, 3).")
+    if found.shape != (rgb.shape[0],):
+        raise ValueError("face_found must have one entry per frame.")
+    fps = float(fps)
+    if not np.isfinite(fps) or fps <= 0:
+        raise ValueError("fps must be positive and finite.")
+    n = rgb.shape[0]
+    if n == 0:
+        raise ValueError("No frames supplied.")
+
+    # A value is usable if finite and positive (Member 2's pipeline requires this).
+    valid = np.isfinite(rgb).all(axis=2) & (rgb > 0).all(axis=2)   # shape (N, 3)
+    all_valid = valid.all(axis=1)
+    if not all_valid.any():
+        raise ValueError("No frame has all three regions valid.")
+
+    start = int(np.argmax(all_valid))
+    end = int(n - 1 - np.argmax(all_valid[::-1]))
+    used = end - start + 1
+    if used < MIN_USABLE_FRAMES:
+        raise ValueError(
+            f"Only {used} usable frames; at least {MIN_USABLE_FRAMES} are needed.")
+
+    max_gap = int(max_gap_seconds * fps)
+    signals = []
+    filled = 0
+    for r in range(3):
+        v = valid[start:end + 1, r]
+        values = rgb[start:end + 1, r, :].copy()
+
+        run = longest = 0                      # longest run of missing frames
+        for ok in v:
+            run = 0 if ok else run + 1
+            longest = max(longest, run)
+        if longest > max_gap:
+            raise ValueError(
+                f"Region {r} has a gap of {longest} frames; the limit is {max_gap}.")
+
+        if not v.all():                        # fill gaps with straight lines
+            x = np.arange(len(v))
+            for c in range(3):
+                values[~v, c] = np.interp(x[~v], x[v], values[v, c])
+            filled += int((~v).sum())
+        signals.append(values)
+
+    trimmed_end = n - 1 - end
+    warnings = []
+    if start or trimmed_end:
+        warnings.append(f"Trimmed {start} frames at the start and {trimmed_end} at the end.")
+    if filled:
+        warnings.append(f"Filled {filled} region-frames by interpolation (limit {max_gap} frames).")
+    valid_rate = float(all_valid.mean())
+    if valid_rate < 0.8:
+        warnings.append("Fewer than 80% of frames had all three regions valid.")
+
+    return VideoROI(
+        roi_rgb_signals=signals,
+        fps=fps,
+        frame_count=n,
+        face_detected_frames=int(found.sum()),
+        face_detection_rate=float(found.mean()),
+        valid_frame_rate=valid_rate,
+        used_frames=used,
+        duration_seconds=used / fps,
+        trimmed_start=start,
+        trimmed_end=trimmed_end,
+        filled_frames=filled,
+        warnings=warnings,
+    )
