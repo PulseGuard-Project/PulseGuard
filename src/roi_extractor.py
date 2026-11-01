@@ -6,6 +6,7 @@ import mediapipe as mp
 import numpy as np
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
+from pathlib import Path
 
 ROI_NAMES = ("forehead", "cheek_image_left", "cheek_image_right")
 
@@ -216,3 +217,41 @@ def build_roi_signals(rgb_per_frame, face_found, fps, max_gap_seconds=MAX_GAP_SE
         filled_frames=filled,
         warnings=warnings,
     )
+
+def extract_video(video_path, model_path=None, max_gap_seconds=MAX_GAP_SECONDS, extractor=None):
+    """Read a video and return a VideoROI for Member 2's pipeline.
+
+    Give either model_path (the face_landmarker.task file) or a ready-made extractor.
+    """
+    video_path = Path(video_path)
+    if not video_path.exists():
+        raise FileNotFoundError(f"Video not found: {video_path}")
+    if extractor is None:
+        if model_path is None:
+            raise ValueError("Give a model_path or an extractor.")
+        extractor = ROIExtractor(str(model_path))
+
+    capture = cv2.VideoCapture(str(video_path))
+    if not capture.isOpened():
+        raise RuntimeError(f"Could not open video: {video_path}")
+
+    fps = float(capture.get(cv2.CAP_PROP_FPS))
+    if not np.isfinite(fps) or fps <= 0:
+        capture.release()
+        raise ValueError("The video reports no valid frame rate; refusing to guess one.")
+
+    tables, found = [], []
+    try:
+        while True:
+            ok, frame = capture.read()
+            if not ok:
+                break
+            result = extractor.extract(frame)
+            tables.append(result.rgb_means)
+            found.append(result.face_found)
+    finally:
+        capture.release()
+
+    if not tables:
+        raise RuntimeError("Video contains no readable frames.")
+    return build_roi_signals(np.stack(tables), np.array(found), fps, max_gap_seconds)

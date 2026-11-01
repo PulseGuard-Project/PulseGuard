@@ -1,7 +1,9 @@
+import cv2
 import numpy as np
 import pytest
 
-from roi_extractor import build_roi_signals, MIN_USABLE_FRAMES
+from roi_extractor import (FrameROI, MIN_USABLE_FRAMES, build_roi_signals,
+                           extract_video)
 
 
 def make_rgb(n=100):
@@ -103,3 +105,38 @@ def test_bad_inputs_are_rejected():
         build_roi_signals(make_rgb(), np.ones(5, dtype=bool), fps=30)
     with pytest.raises(ValueError):
         build_roi_signals(make_rgb(), all_found(), fps=0)
+
+class FakeExtractor:
+    """Pretends to be ROIExtractor: returns the frame's mean colour for every region."""
+    def extract(self, frame_bgr):
+        b, g, r = frame_bgr.reshape(-1, 3).mean(axis=0)
+        return FrameROI(True, np.tile([r, g, b], (3, 1)), {}, [])
+
+
+def write_video(path, n=40, fps=30, size=(64, 48)):
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, size)
+    for i in range(n):
+        writer.write(np.full((size[1], size[0], 3), 60 + i * 3, dtype=np.uint8))
+    writer.release()
+
+
+def test_extract_video_reads_frames_and_fps(tmp_path):
+    path = tmp_path / "clip.mp4"
+    write_video(path)
+    result = extract_video(path, extractor=FakeExtractor())
+    assert result.frame_count == 40
+    assert result.fps == pytest.approx(30, abs=0.5)
+    assert [s.shape for s in result.roi_rgb_signals] == [(40, 3)] * 3
+    assert result.roi_rgb_signals[0][0, 0] < result.roi_rgb_signals[0][-1, 0]
+
+
+def test_extract_video_missing_file():
+    with pytest.raises(FileNotFoundError):
+        extract_video("no_such_file.mp4", extractor=FakeExtractor())
+
+
+def test_extract_video_unreadable_file(tmp_path):
+    bad = tmp_path / "bad.mp4"
+    bad.write_text("this is not a video")
+    with pytest.raises(RuntimeError):
+        extract_video(bad, extractor=FakeExtractor())
