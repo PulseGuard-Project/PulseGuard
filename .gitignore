@@ -1,9 +1,19 @@
+# Python environments and caches
+.venv/
 venv/
 __pycache__/
 .pytest_cache/
-*.jpg
-*.png
+*.pyc
+
+# Local data, videos and models (do not commit)
+datasets/
+demo_videos/
+*.npz
 *.mp4
 *.csv
-*.npz
+*.jpg
+*.png
 models/
+
+# Secrets
+.env
