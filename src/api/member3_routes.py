@@ -22,26 +22,13 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, File, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import APIRouter, File, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
+
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(
-    title="PulseGuard API",
-    description="Contact-free cardiac stress monitoring via facial video analysis",
-    version="0.1.0",
-)
-
-# CORS middleware for development (frontend may be on a different port)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+router = APIRouter()
 
 ALLOWED_EXTENSIONS = {".mp4", ".webm", ".avi", ".mov", ".mkv"}
 
@@ -76,7 +63,7 @@ LIVE_FPS_DEFAULT = 10.0
 # Health check
 # ---------------------------------------------------------------------------
 
-@app.get("/api/health")
+@router.get("/api/v3/health")
 def health_check():
     """Basic health check endpoint for monitoring and CI."""
     return {"status": "ok"}
@@ -244,7 +231,7 @@ def run_pipeline(video_path: str) -> dict:
     """
     # --- Stage 1: ROI extraction ---
     try:
-        from src.roi_extractor import extract_rois
+        from src.roi_extractor_legacy import extract_rois
         roi_result = extract_rois(video_path)
     except Exception as e:
         logger.error("ROI extraction failed: %s", e)
@@ -324,7 +311,7 @@ def _placeholder_signal_result(roi_result):
 # POST /api/analyze -- main video upload endpoint
 # ---------------------------------------------------------------------------
 
-@app.post("/api/analyze")
+@router.post("/api/v3/analyze")
 async def analyze_video(video: UploadFile = File(...), force_visual: bool = False):
     """Accept a video file upload and run the full analysis pipeline.
 
@@ -573,7 +560,7 @@ def run_finger_pipeline(video_path: str) -> dict:
     }
 
 
-@app.post("/api/analyze/finger")
+@router.post("/api/v3/analyze/finger")
 async def analyze_finger(video: UploadFile = File(...)):
     """Analyze pulse from finger-on-flashlight video.
 
@@ -615,7 +602,7 @@ async def analyze_finger(video: UploadFile = File(...)):
 # WebSocket /api/live -- live webcam frame streaming
 # ---------------------------------------------------------------------------
 
-@app.websocket("/api/live")
+@router.websocket("/api/v3/live")
 async def live_video_endpoint(websocket: WebSocket):
     """Process webcam frames in real-time via WebSocket.
 
@@ -635,7 +622,7 @@ async def live_video_endpoint(websocket: WebSocket):
         Server sends: final JSON result with is_final=True after stop
     """
     await websocket.accept()
-    from src.roi_extractor import (
+    from src.roi_extractor_legacy import (
         ROI_DEFINITIONS,
         _create_landmarker,
         _process_frame,
@@ -825,7 +812,7 @@ def _build_live_roi(green_buffers, rgb_buffers, fps, frame_count):
     axes. This is why accurate FPS negotiation matters end-to-end.
     """
     from src.models import ROIResult
-    from src.roi_extractor import _interpolate_gaps, _interpolate_rgb_gaps
+    from src.roi_extractor_legacy import _interpolate_gaps, _interpolate_rgb_gaps
 
     temp_green = [_interpolate_gaps(buf, max_gap=5) for buf in green_buffers]
     temp_rgb = [_interpolate_rgb_gaps(buf, max_gap=5) for buf in rgb_buffers]
@@ -845,11 +832,3 @@ def _build_live_roi(green_buffers, rgb_buffers, fps, frame_count):
         frame_count=frame_count,
     )
 
-
-# ---------------------------------------------------------------------------
-# Serve frontend static files (must be the LAST mount)
-# ---------------------------------------------------------------------------
-
-_frontend_dir = Path(__file__).resolve().parent.parent.parent / "frontend"
-if _frontend_dir.is_dir():
-    app.mount("/", StaticFiles(directory=str(_frontend_dir), html=True), name="frontend")
