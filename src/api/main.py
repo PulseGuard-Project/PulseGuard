@@ -5,7 +5,7 @@ import os
 import tempfile
 import time
 from pathlib import Path
-
+from src.api.member3_routes import router as member3_router
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -50,6 +50,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(member3_router)
 
 @app.middleware("http")
 async def limit_analyze_upload_size(request, call_next):
