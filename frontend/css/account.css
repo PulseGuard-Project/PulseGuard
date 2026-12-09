@@ -1,0 +1,352 @@
+/* =====================================================================
+   PulseGuard · account, camera permission and contact styles.
+   Loaded after styles.css, so these rules extend the base design.
+   ===================================================================== */
+
+/* ---------- Header account controls ---------- */
+
+.account-chip {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 1100px) {
+  .account-chip { display: none; }
+}
+
+/* ---------- Camera permission panel ---------- */
+
+.camera-pill {
+  justify-self: start;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+.camera-pill[data-kind="granted"] { color: var(--moss); border-color: color-mix(in srgb, var(--moss) 45%, transparent); }
+.camera-pill[data-kind="prompt"] { color: var(--accent); }
+.camera-pill[data-kind="denied"],
+.camera-pill[data-kind="insecure"],
+.camera-pill[data-kind="notfound"],
+.camera-pill[data-kind="busy"],
+.camera-pill[data-kind="unsupported"],
+.camera-pill[data-kind="off"] { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+
+.permission-card {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 18px;
+  padding: 22px 24px;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent);
+  background: color-mix(in srgb, var(--warn) 9%, var(--surface));
+  animation: fade-in 0.4s var(--ease);
+}
+.permission-card[data-kind="prompt"] {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+
+.perm-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--surface-strong);
+  color: var(--warn);
+}
+.permission-card[data-kind="prompt"] .perm-icon { color: var(--accent); }
+.perm-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.perm-body { display: grid; gap: 8px; }
+.perm-body h3 { font-size: 20px; }
+.perm-body p { color: var(--muted); font-size: 15px; }
+
+.perm-steps {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding-left: 22px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.perm-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+@media (max-width: 560px) {
+  .permission-card { grid-template-columns: 1fr; }
+}
+
+/* ---------- Login dialog ---------- */
+
+.auth-dialog {
+  width: min(440px, calc(100% - 32px));
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.auth-dialog[open] { animation: fade-in 0.3s var(--ease); }
+.auth-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.auth-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.auth-head h2 { font-size: 30px; }
+.auth-head .icon-btn { flex: none; }
+.auth-dialog .fine { margin-bottom: 18px; }
+
+.tabs {
+  display: inline-flex;
+  padding: 4px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-strong);
+}
+.tabs button {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.tabs button[aria-selected="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.auth-form { display: grid; gap: 14px; }
+.input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-strong);
+  color: var(--text);
+}
+.input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.auth-form .btn { width: 100%; }
+.auth-form .btn:disabled { opacity: 0.6; }
+
+.auth-error {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+  font-size: 14px;
+}
+.auth-note {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--moss) 14%, transparent);
+  color: var(--moss);
+  font-size: 14px;
+}
+
+/* ---------- History: demo notice and demo rows ---------- */
+
+.notice-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.history-row.is-demo {
+  border-style: dashed;
+  opacity: 0.75;
+}
+
+/* ---------- Contact section ---------- */
+
+.contact-grid { display: grid; gap: 18px; }
+@media (min-width: 820px) {
+  .contact-grid { grid-template-columns: repeat(3, 1fr); }
+}
+.contact-grid h3 { margin-bottom: 10px; font-size: 21px; }
+.contact-grid p { color: var(--muted); font-size: 15px; }
+.contact-grid p + p { margin-top: 10px; }
+.contact-link {
+  color: var(--accent);
+  font-weight: 600;
+  word-break: break-all;
+}
+.notice-emergency { border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
+
+/* ---------- Account menu (avatar and dropdown) ---------- */
+
+.account { position: relative; }
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.account-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 60;
+  min-width: 230px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface-strong);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow);
+  animation: fade-in 0.2s var(--ease);
+}
+
+.account-email {
+  margin-bottom: 6px;
+  padding: 10px 12px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.account-item {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: 500 14px var(--font-ui);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.account-item:hover { background: var(--surface); }
+.account-signout { color: var(--danger); }
+
+/* ---------- History: status line and expandable records ---------- */
+
+.history-status {
+  min-height: 1.6em;
+  margin-bottom: 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.history-status[data-kind="ok"] { color: var(--moss); }
+.history-status[data-kind="error"] { color: var(--danger); }
+
+.history-item { border-radius: var(--radius-md); }
+
+.history-item > summary {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  list-style: none;
+  cursor: pointer;
+}
+.history-item > summary::-webkit-details-marker { display: none; }
+.history-item > summary strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.history-item[open] > summary { border-bottom: 1px solid var(--border); }
+
+.history-detail { display: grid; gap: 16px; padding: 18px 20px 22px; }
+.history-detail h4 {
+  margin: 4px 0 -6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.detail-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+.detail-cell {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.detail-cell span { font-size: 12px; color: var(--muted); }
+.detail-cell strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-chart { position: relative; height: 120px; }
+.detail-chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.detail-insight {
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.detail-tips {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+}
+
+@media (max-width: 600px) {
+  .history-item > summary { grid-template-columns: 1fr 1fr; }
+}

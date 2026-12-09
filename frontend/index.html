@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="PulseGuard estimates heart rate and heart-rate variability from a short face or fingertip video. For wellness and education only." />
+  <meta name="color-scheme" content="dark light" />
+  <title>PulseGuard · Contactless heart rate</title>
+
+  <!-- Set the theme before the first paint, so the page never flashes the wrong colours -->
+  <script>
+    (() => {
+      let saved = null;
+      try { saved = localStorage.getItem("pg-theme"); } catch (e) {}
+      const prefersLight = matchMedia("(prefers-color-scheme: light)").matches;
+      document.documentElement.dataset.theme = saved || (prefersLight ? "light" : "dark");
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..700&family=Inter:wght@400..700&display=swap" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/account.css" />
+  <script type="module" src="js/app.js" defer></script>
+</head>
+<body>
+
+  <!-- ============ HEADER ============ -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a class="brand" href="#home" aria-label="PulseGuard home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 5 6.4 5c2.1 0 3.6 1.2 4.6 2.7C12 6.2 13.5 5 15.6 5c3.5 0 5.5 3.4 4 6.8C19.5 16.4 12 21 12 21z"/></svg>
+        </span>
+        <span>PulseGuard</span>
+      </a>
+
+      <nav class="nav" id="primaryNav" aria-label="Primary">
+        <a href="#home">Home</a>
+        <a href="#how">How it works</a>
+        <a href="#measure">Measure</a>
+        <a href="#dashboard">Dashboard</a>
+        <a href="#history">History</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="Switch to light mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>
+          </svg>
+        </button>
+        <button class="btn btn-ghost btn-sm" id="authBtn" type="button">Log in</button>
+        <div class="account" id="accountWrap" hidden>
+          <button class="avatar" id="accountBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account menu">
+            <span id="accountInitial">P</span>
+          </button>
+          <div class="account-menu" id="accountMenu" hidden>
+            <p class="account-email" id="accountEmail"></p>
+            <a class="account-item" id="accountHistory" href="#history">My history</a>
+            <button class="account-item account-signout" id="signOutBtn" type="button">Sign out</button>
+          </div>
+        </div>
+        <a class="btn btn-primary btn-header btn-start" href="#measure">Start measuring</a>
+        <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Open menu">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ============ HERO ============ -->
+    <section class="hero container" id="home">
+      <div class="hero-copy" data-reveal>
+        <p class="eyebrow">Contactless heart-rate monitoring</p>
+        <h1>Your heart.<br /><em>Your health.</em><br />Your pulse.</h1>
+        <p class="lead">
+          Record 30 seconds of your face or fingertip. PulseGuard estimates your heart rate and
+          heart-rate variability from the colour changes in each beat, then explains what the numbers mean.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary btn-lg" href="#measure">Start measurement</a>
+          <a class="btn btn-ghost btn-lg" href="#how">How it works</a>
+        </div>
+        <ul class="trust-list">
+          <li>No wearable needed</li>
+          <li>Under a minute</li>
+          <li>Wellness use only</li>
+        </ul>
+        <div class="stats">
+          <div class="stat"><span class="stat-value"><span data-count="30">0</span>s</span><span class="stat-label">per scan</span></div>
+          <div class="stat"><span class="stat-value"><span data-count="3">0</span></span><span class="stat-label">facial regions</span></div>
+          <div class="stat"><span class="stat-value"><span data-count="2">0</span></span><span class="stat-label">rPPG methods</span></div>
+        </div>
+      </div>
+
+      <div class="hero-visual" data-reveal style="--delay: 150ms">
+        <div class="pulse-card glass">
+          <canvas id="pulseField" aria-hidden="true"></canvas>
+          <div class="pulse-readout">
+            <span class="label" id="heroLabel">Demo rate</span>
+            <strong><span id="heroBpm">72</span><small>BPM</small></strong>
+          </div>
+        </div>
+        <div class="ecg-strip glass">
+          <canvas id="heroEcg" aria-hidden="true"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HOW IT WORKS ============ -->
+    <section class="section container" id="how">
+      <header class="section-head" data-reveal>
+        <p class="eyebrow">How it works</p>
+        <h2>Three steps from camera to clarity</h2>
+        <p class="lead">PulseGuard finds the faint colour change in your skin or fingertip caused by each heartbeat, then turns it into readable results.</p>
+      </header>
+
+      <ol class="steps">
+        <li class="step glass" data-reveal>
+          <span class="step-no">01</span>
+          <h3>Choose a method</h3>
+          <p>Use your camera for a face or fingertip scan, or upload a clip you already recorded.</p>
+        </li>
+        <li class="step glass" data-reveal style="--delay: 120ms">
+          <span class="step-no">02</span>
+          <h3>Capture or upload</h3>
+          <p>Stay still for 30 seconds while the guide shows the signal window and how the scan is going.</p>
+        </li>
+        <li class="step glass" data-reveal style="--delay: 240ms">
+          <span class="step-no">03</span>
+          <h3>Read your results</h3>
+          <p>See your heart rate, variability, signal quality and a plain-language explanation of each.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============ MEASURE ============ -->
+    <section class="section container" id="measure">
+      <header class="section-head" data-reveal>
+        <p class="eyebrow">Measure</p>
+        <h2>Choose how to measure</h2>
+        <p class="lead">Each method records about 30 seconds. Sit still, face the light, and follow the live guidance.</p>
+      </header>
+
+      <div class="method-grid">
+        <button class="card method-card spot" type="button" data-method="face" aria-pressed="true">
+          <span class="tag">Recommended</span>
+          <span class="method-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><circle cx="20" cy="15" r="6.5"/><path d="M8 34c2-7 7-10 12-10s10 3 12 10"/></svg>
+          </span>
+          <h3>Face scan</h3>
+          <p>Use your camera or webcam. Nothing touches your body.</p>
+          <span class="method-go">Use face scan →</span>
+        </button>
+
+        <button class="card method-card spot" type="button" data-method="finger" aria-pressed="false">
+          <span class="method-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><path d="M16 34V14a4 4 0 0 1 8 0v12M24 20v-4a3 3 0 0 1 6 0v10c0 6-4 10-10 10h-2c-4 0-6-2-8-5l-4-6"/></svg>
+          </span>
+          <h3>Fingertip scan</h3>
+          <p>Cover the rear camera with a fingertip. The flash helps the signal.</p>
+          <span class="method-go">Use fingertip scan →</span>
+        </button>
+
+        <button class="card method-card spot" type="button" data-method="upload" aria-pressed="false">
+          <span class="method-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><path d="M20 26V8M13 15l7-7 7 7"/><path d="M8 26v6h24v-6"/></svg>
+          </span>
+          <h3>Upload video</h3>
+          <p>Analyse a 10 to 30 second clip you already recorded.</p>
+          <span class="method-go">Upload a clip →</span>
+        </button>
+      </div>
+
+      <!-- Scanner: camera permission panel, the camera or upload panel, and the live guidance -->
+      <div class="scanner glass" id="scanner" data-reveal>
+
+        <div class="permission-card" id="permCard" role="alert" data-kind="" hidden>
+          <span class="perm-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg>
+          </span>
+          <div class="perm-body">
+            <h3 id="permTitle"></h3>
+            <p id="permText"></p>
+            <ol class="perm-steps" id="permSteps" hidden></ol>
+            <div class="perm-actions">
+              <button class="btn btn-primary btn-sm" id="permPrimary" type="button" hidden></button>
+              <button class="btn btn-ghost btn-sm" id="permUpload" type="button">Use upload instead</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="scanner-stage">
+          <div class="stage" id="stage" data-state="idle">
+            <video id="camera" autoplay muted playsinline></video>
+            <div class="guide guide-face" id="guide"></div>
+            <div class="scan-line" aria-hidden="true"></div>
+            <span class="stage-chip" id="stageChip">Camera off</span>
+            <div class="analysing" id="analysing" hidden>
+              <span class="spinner" aria-hidden="true"></span>
+              <p>Analysing your signal…</p>
+            </div>
+          </div>
+
+          <div class="upload-panel" id="uploadPanel" hidden>
+            <button class="dropzone" id="dropzone" type="button">
+              <strong>Choose a video</strong>
+              <span>10 to 30 seconds · MP4, WebM or MOV · up to 500 MB</span>
+            </button>
+            <label class="field-label">
+              Video type
+              <select class="select" id="uploadType">
+                <option value="face">Face video</option>
+                <option value="finger">Fingertip video</option>
+              </select>
+            </label>
+            <input type="file" id="fileInput" accept="video/*" hidden />
+          </div>
+        </div>
+
+        <aside class="scanner-side">
+          <span class="camera-pill" id="cameraStatus" data-kind="idle">Camera not started</span>
+
+          <div class="ring-wrap">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-track" cx="60" cy="60" r="52" />
+              <circle class="ring-bar" id="ring" cx="60" cy="60" r="52" />
+            </svg>
+            <div class="ring-text">
+              <strong id="timerText">30</strong>
+              <span>seconds</span>
+            </div>
+          </div>
+          <h3 id="scanTitle">Face scan</h3>
+          <ul class="checklist" id="checklist"></ul>
+          <p class="status" id="scanStatus" role="status" aria-live="polite"></p>
+          <div class="controls">
+            <button class="btn btn-primary" id="startBtn" type="button" disabled>Start recording</button>
+            <button class="btn btn-danger" id="stopBtn" type="button" hidden disabled>Stop early</button>
+            <button class="btn btn-ghost" id="cancelBtn" type="button">Cancel</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section class="section container" id="dashboard">
+      <header class="section-head" data-reveal>
+        <p class="eyebrow">Dashboard</p>
+        <h2>Your results</h2>
+        <div class="result-meta">
+          <span class="badge badge-demo" id="dataBadge">Demo data · not a measurement</span>
+          <span class="fine" id="resultMessage"></span>
+          <button class="btn btn-ghost btn-sm" id="demoBtn" type="button">Show demo</button>
+        </div>
+      </header>
+
+      <div class="bento" data-reveal>
+        <article class="card card-hr glass">
+          <h3 class="card-title">Heart rate</h3>
+          <div class="gauge">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <circle class="gauge-track" cx="100" cy="100" r="86" />
+              <circle class="gauge-arc" id="gaugeArc" cx="100" cy="100" r="86" />
+            </svg>
+            <div class="gauge-center">
+              <strong id="bpmValue">--</strong>
+              <span>BPM</span>
+            </div>
+          </div>
+          <p class="fine center" id="bpmNote"></p>
+        </article>
+
+        <article class="card card-wave glass">
+          <h3 class="card-title">Pulse waveform</h3>
+          <div class="chart"><canvas id="waveCanvas" aria-label="Pulse waveform"></canvas></div>
+        </article>
+
+        <article class="card card-ibi glass">
+          <h3 class="card-title">Beat intervals</h3>
+          <div class="chart chart-sm"><canvas id="ibiCanvas" aria-label="Beat-to-beat intervals"></canvas></div>
+          <p class="fine" id="ibiNote"></p>
+        </article>
+
+        <article class="card card-hrv glass">
+          <h3 class="card-title">Heart-rate variability</h3>
+          <div class="metric-list">
+            <div class="metric-row"><span>RMSSD</span><strong><span id="hrvRmssd">—</span><small>ms</small></strong></div>
+            <div class="metric-row"><span>SDNN</span><strong><span id="hrvSdnn">—</span><small>ms</small></strong></div>
+            <div class="metric-row"><span>pNN50</span><strong><span id="hrvPnn50">—</span><small>%</small></strong></div>
+            <div class="metric-row"><span>LF/HF</span><strong><span id="hrvLfhf">—</span></strong></div>
+          </div>
+        </article>
+
+        <article class="card card-quality glass">
+          <h3 class="card-title">Signal quality</h3>
+          <div class="bar" data-level="poor"><i id="qualityBar"></i></div>
+          <p><strong id="qualityLabel">—</strong></p>
+          <p class="fine">A poor signal hides the BPM rather than guessing.</p>
+        </article>
+
+        <article class="card card-stress glass">
+          <h3 class="card-title">Stress estimate</h3>
+          <div class="scale-track">
+            <span class="scale-pin" id="scalePin" hidden></span>
+          </div>
+          <div class="scale-labels"><span>Low</span><span>Moderate</span><span>High</span></div>
+          <p class="stress-label"><strong id="stressLabel">Not available yet</strong></p>
+          <p class="fine" id="stressNote">Shown once the HRV module returns a stress estimate.</p>
+        </article>
+
+        <article class="card card-ai glass">
+          <div class="insight-head">
+            <h3 class="card-title">AI insight</h3>
+            <span class="fine" id="insightSource"></span>
+          </div>
+          <p class="insight-text" id="insightText"></p>
+          <ul class="insight-tips" id="insightTips"></ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ HISTORY ============ -->
+    <section class="section container" id="history">
+      <header class="section-head" data-reveal>
+        <p class="eyebrow">History</p>
+        <h2>Your measurements</h2>
+        <p class="lead">When you are logged in, your measurements are saved to your account and shown here. Otherwise you see demo data.</p>
+      </header>
+      <p class="history-status" id="historyStatus" role="status" aria-live="polite"></p>
+      <div class="history-list" id="historyList" data-reveal></div>
+      <button class="btn btn-ghost btn-sm" id="clearHistory" type="button" hidden>Clear my history</button>
+    </section>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="section container" id="about">
+      <header class="section-head" data-reveal>
+        <p class="eyebrow">About</p>
+        <h2>What PulseGuard is, and what it is not</h2>
+      </header>
+      <div class="about-grid">
+        <article class="card glass" data-reveal>
+          <h3>What it estimates</h3>
+          <p>Heart rate and heart-rate variability from the faint colour changes in skin or a fingertip, plus a signal-quality score for each reading.</p>
+        </article>
+        <article class="card glass" data-reveal style="--delay: 120ms">
+          <h3>What it is not</h3>
+          <p>It is not a medical device and does not diagnose any condition. If you feel unwell or have chest pain, contact a doctor or emergency services.</p>
+        </article>
+        <article class="card glass" data-reveal style="--delay: 240ms">
+          <h3>Your data</h3>
+          <p>Videos are processed on the server and deleted afterwards. Logged-in users keep their measurements in their own account, and only they can see them.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ CONTACT ============ -->
+    <section class="section container" id="contact">
+      <header class="section-head" data-reveal>
+        <p class="eyebrow">Contact</p>
+        <h2>Questions, feedback, or a problem?</h2>
+        <p class="lead">We read every message. Please do not send medical questions or personal health records by email.</p>
+      </header>
+      <div class="contact-grid">
+        <article class="card glass" data-reveal>
+          <h3>Email the team</h3>
+          <p><a class="contact-link" id="contactEmail" href="#contact"></a></p>
+          <p>Tell us which browser you used and what you were doing when the problem happened.</p>
+        </article>
+        <article class="card glass" data-reveal style="--delay: 120ms">
+          <h3>Report a problem</h3>
+          <p>The camera does not start, a result looks wrong, or a page does not load.</p>
+          <p><a class="btn btn-ghost btn-sm" id="reportLink" href="#contact">Send a report</a></p>
+        </article>
+        <article class="card glass notice-emergency" data-reveal style="--delay: 240ms">
+          <h3>Medical emergency?</h3>
+          <p>PulseGuard cannot respond to emergencies. If you have chest pain, trouble breathing, or feel faint or very unwell, call your local emergency number now.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© <span id="year"></span> PulseGuard · Student research project</span>
+      <span>Wellness and education only. Not a medical device. <a href="#contact">Contact</a></span>
+    </div>
+  </footer>
+
+  <!-- ============ LOGIN DIALOG ============ -->
+  <dialog class="auth-dialog" id="authDialog" aria-labelledby="authTitle">
+    <div class="auth-head">
+      <h2 id="authTitle">Log in</h2>
+      <button class="icon-btn" id="authClose" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="fine" id="authReason">Log in to see your own measurements, saved to your account.</p>
+
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabLogin" aria-selected="true">Log in</button>
+      <button type="button" role="tab" id="tabSignup" aria-selected="false">Create account</button>
+    </div>
+
+    <form class="auth-form" id="authForm" novalidate>
+      <label class="field-label">
+        Email
+        <input class="input" id="authEmail" type="email" autocomplete="email" required />
+      </label>
+      <label class="field-label">
+        Password
+        <input class="input" id="authPassword" type="password" minlength="6" autocomplete="current-password" required />
+      </label>
+      <p class="auth-error" id="authError" role="alert" hidden></p>
+      <p class="auth-note" id="authNote" hidden></p>
+      <button class="btn btn-primary btn-lg" id="authSubmit" type="submit">Log in</button>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
