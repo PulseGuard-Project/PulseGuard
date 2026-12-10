@@ -12,7 +12,6 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from src.api.member3_routes import router as member3_router
 from src.insights import build_insight
 from src.signal_processing.member2_service import process_member2_measurement
 from src.signal_processing.roi_extractor import extract_video_rois
@@ -46,7 +45,6 @@ app.add_middleware(
 )
 
 # Member 3's original endpoints, now under /api/v3/
-app.include_router(member3_router)
 
 
 class InsightRequest(BaseModel):
