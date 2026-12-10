@@ -10,7 +10,7 @@ from src.signal_processing.pipeline import (
 from src.signal_processing.roi_extractor import extract_video_rois
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 VIDEO_PATH = (
     ROOT / "datasets" / "UBFC" / "api_test_5gt_30sec_lossless.avi"
