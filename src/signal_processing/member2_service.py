@@ -14,6 +14,9 @@ from src.signal_processing.adaptive_integration import (
     recommend_for_pipeline_result,
 )
 
+from src.hrv_analyzer import compute_hrv
+from src.stress_classifier import classify_stress
+from src.sqi_engine import compute_sqi_details
 
 def _to_native(value: Any) -> Any:
     """Convert NumPy/Python values into JSON-friendly values."""
@@ -158,6 +161,64 @@ def _copy_result_with_final_bpm(result: Any, bpm: float | None) -> Any:
     except TypeError:
         return result
 
+def quality_label_from_confidence(confidence: float | None) -> str:
+    """Map the pipeline confidence to good, fair or poor."""
+    if confidence is None:
+        return "poor"
+    if confidence >= 0.6:
+        return "good"
+    if confidence >= 0.3:
+        return "fair"
+    return "poor"
+
+
+def _hrv_and_stress(peak_indices, bvp_signal, fps, confidence):
+    """Compute HRV and stress from the live peaks, gated by Member 3's SQI.
+
+    Returns (hrv, stress). Either is None when there are too few beats, or
+    when Member 3's signal-quality check says beat timing cannot be trusted.
+    """
+    if peak_indices is None or len(peak_indices) < 4:
+        return None, None
+
+    bvp = list(bvp_signal) if bvp_signal is not None and len(bvp_signal) else None
+    if bvp is not None:
+        details = compute_sqi_details(bvp, fps)
+        sqi_level = str(details["level"])
+        peak_snr_db = _finite_float(details.get("peak_snr_db"))
+    else:
+        # Fallback when the waveform is not available: use the pipeline confidence
+        label = quality_label_from_confidence(confidence)
+        sqi_level = {"good": "HIGH", "fair": "MEDIUM"}.get(label, "LOW")
+        peak_snr_db = None
+
+    hrv = compute_hrv(
+        [int(p) for p in peak_indices],
+        fps,
+        bvp_signal=bvp,
+        sqi_level=sqi_level,
+        peak_snr_db=peak_snr_db,
+    )
+    if hrv is None:
+        return None, None
+
+    level, stress_confidence, stress_warnings = classify_stress(
+        hrv, sqi_level=sqi_level
+    )
+    hrv_dict = {
+        "rmssd": _finite_float(hrv.rmssd),
+        "sdnn": _finite_float(hrv.sdnn),
+        "pnn50": _finite_float(hrv.pnn50),
+        "lf_hf": _finite_float(hrv.lf_hf_ratio),
+        "mean_hr": _finite_float(hrv.mean_hr),
+        "ibi_ms": _to_native(hrv.ibi_ms),
+    }
+    stress_dict = {
+        "level": str(level).lower(),
+        "confidence": _finite_float(stress_confidence),
+        "warnings": list(stress_warnings),
+    }
+    return hrv_dict, stress_dict
 
 def process_member2_measurement(
     roi_rgb_signals: Iterable,
@@ -239,7 +300,9 @@ def process_member2_measurement(
     bvp_signal = _get_attribute(result, "bvp", "bvp_signal")
     ibi_ms = _get_attribute(result, "ibi_ms", "ibi")
     peak_indices = _get_attribute(result, "peak_indices", "peaks")
-
+    hrv_result, stress_result = _hrv_and_stress(
+        peak_indices, bvp_signal, fps, confidence
+    )
     if include_adaptive_recommendation:
         decision = recommend_for_pipeline_result(
             adaptive_result,
@@ -293,6 +356,8 @@ def process_member2_measurement(
         "bvp_signal": _to_native(bvp_signal) or [],
         "ibi_ms": _to_native(ibi_ms) or [],
         "peak_indices": _to_native(peak_indices) or [],
+        "hrv": hrv_result,
+        "stress": stress_result,
         "adaptive": adaptive_payload,
         "limitations": [
             "The candidate-consensus selection rule is experimental.",

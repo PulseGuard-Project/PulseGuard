@@ -13,7 +13,10 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from src.insights import build_insight
-from src.signal_processing.member2_service import process_member2_measurement
+from src.signal_processing.member2_service import (
+    process_member2_measurement,
+    quality_label_from_confidence,
+)
 from src.signal_processing.roi_extractor import extract_video_rois
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -54,15 +57,7 @@ class InsightRequest(BaseModel):
     mode: str = "face"
 
 
-def _quality_label(confidence):
-    # Placeholder thresholds. The team must agree these with Member 2.
-    if confidence is None:
-        return "poor"
-    if confidence >= 0.6:
-        return "good"
-    if confidence >= 0.3:
-        return "fair"
-    return "poor"
+_quality_label = quality_label_from_confidence
 
 
 def to_dashboard_payload(result: dict, mode: str) -> dict:
@@ -92,8 +87,8 @@ def to_dashboard_payload(result: dict, mode: str) -> dict:
         "message": message,
         "waveform": waveform,
         "ibi": result.get("ibi_ms") or [],
-        "hrv": None,      # filled in when Member 3's HRV module is connected
-        "stress": None,   # filled in when Member 3's stress module is connected
+        "hrv": result.get("hrv"),      # filled in when Member 3's HRV module is connected
+        "stress": result.get("stress"),  # filled in when Member 3's stress module is connected
         "mode": mode,
         "engine": "member2-pipeline",
     }
