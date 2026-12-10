@@ -14,7 +14,7 @@ from src.signal_processing.pipeline import (
 from src.signal_processing.roi_extractor import extract_video_rois
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "datasets" / "UBFC"
 MODEL_PATH = ROOT / "models" / "face_landmarker.task"
 
